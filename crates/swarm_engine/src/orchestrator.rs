@@ -131,6 +131,14 @@ impl SwarmOrchestrator {
         &self.board
     }
 
+    pub async fn get_agent(&self, name: &str) -> Option<AgentNode> {
+        self.state.read().await.agents.get(name).cloned()
+    }
+
+    pub async fn root_repo_path(&self) -> PathBuf {
+        self.state.read().await.session.root_repo_path.clone()
+    }
+
     pub async fn set_title(&self, caller: &str, title: impl Into<String>) -> Result<()> {
         if caller != "coordinator" {
             return Err(SwarmError::PermissionDenied(

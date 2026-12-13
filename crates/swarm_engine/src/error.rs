@@ -49,6 +49,15 @@ pub enum SwarmError {
     #[error("git worktree error: {0}")]
     GitWorktree(String),
 
+    #[error("tool execution error: {0}")]
+    ToolExecution(String),
+
+    #[error("MCP error: {0}")]
+    Mcp(String),
+
+    #[error("voice error: {0}")]
+    Voice(String),
+
     #[error("sqlite error: {0}")]
     Database(#[from] rusqlite::Error),
 

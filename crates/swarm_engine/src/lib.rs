@@ -12,9 +12,12 @@ pub mod board;
 pub mod error;
 pub mod governance;
 pub mod llm;
+pub mod mcp;
 pub mod models;
 pub mod orchestrator;
 pub mod replay;
+pub mod tools;
+pub mod voice;
 pub mod worktree;
 
 pub use blueprints::{BlueprintAgentSpec, BlueprintChannelSpec, SwarmBlueprint};
@@ -25,10 +28,19 @@ pub use llm::{
     ChatMessage, ChatRole, LlmProvider, LlmRequest, LlmResponse, LlmRouter, ProviderConfig,
     ProviderKind, TokenUsage, ToolCall, ToolDefinition,
 };
+pub use mcp::{
+    HttpMcpClient, McpCallResult, McpClient, McpRegistry, McpServerConfig, McpToolInfo,
+    McpTransport, StdioMcpClient,
+};
 pub use models::{
     AgentKind, AgentNode, AgentState, BoardMessage, Channel, QuotaStatus, SwarmEvent,
     SwarmSession, SwarmSnapshot, WorkspaceMode,
 };
 pub use orchestrator::{AddAgentRequest, SwarmOrchestrator};
 pub use replay::ReplayEngine;
+pub use tools::{tool_definitions_for, ScopedToolRunner, SwarmToolDispatcher, ToolOutput};
+pub use voice::{
+    AudioClip, GeminiAudioTranscriber, OpenAiWhisperTranscriber, TranscriptionResult,
+    VoiceCoordinatorBridge, VoiceTranscriber,
+};
 pub use worktree::{DiffSummary, WorktreeHandle, WorktreeManager};

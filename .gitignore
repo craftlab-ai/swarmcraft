@@ -5,6 +5,7 @@
 
 # Swarm runtime data & worktrees
 .swarm-worktrees/
+upstream/
 *.db
 *.db-shm
 *.db-wal

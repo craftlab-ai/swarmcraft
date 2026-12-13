@@ -41,7 +41,7 @@
 ## Roadmap
 
 - [x] **Fase 1:** Motor Swarm 100% Rust (`crates/swarm_engine` — SQLite Board, `swarm_wait`, Git Worktrees, Multi-LLM BYOK, FinOps/Auto-Fallback, `@narrator`, `@monitor`, Blueprints, Replay) + suite `cargo test`.
-- [ ] **Fase 2:** Fork do Zed no Windows + cliente MCP nativo por nó (`mcp.rs`) + Voice-to-Coordinator (`voice.rs`).
+- [x] **Fase 2:** Scoped Tools (`tools.rs`), cliente MCP nativo com permissão por nó (`mcp.rs`), Voice-to-Coordinator (`voice.rs`) + script de bootstrap do fork do Zed (`scripts/bootstrap-zed-fork.ps1`).
 - [ ] **Fase 3:** Shell Agent-First & Organograma Interativo em GPUI (`crates/swarm_ui` — 120fps, Message Board, Inspector, Time-Travel).
 - [ ] **Fase 4:** Toggle instantâneo `Open IDE` ↔ `Swarm View`, seção `SWARM WORKTREES` e Diff nativo com `Merge to Main`.
 
