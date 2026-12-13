@@ -1,0 +1,48 @@
+# SwarmCraft
+
+> **Agent-First IDE em 100% Rust + GPUI (Fork do Zed)** — Orquestre enxames de agentes autônomos em **Organogramas Vivos a 120fps**, com **Message Board compartilhado**, isolamento via **Git Worktrees**, **FinOps + Auto-Fallback**, **MCP granular por nó**, **Time-Travel Replay** e alternância instantânea para o modo **`Open IDE`**.
+
+---
+
+## Demo Visual (Protótipo das Telas)
+
+### 1. Hero Launch Screen — Blueprints em 1 Clique, Budget Cap & Voz
+![Hero Launch Screen](docs/assets/01-hero-blueprints.jpg)
+
+### 2. Swarm Command Center — Organograma Vivo, `@narrator`, `@monitor` & Time-Travel
+![Swarm Command Center](docs/assets/02-organogram-command-center.jpg)
+
+### 3. Agent Inspector Drawer — FinOps/Fallback, Permissões MCP por Nó & Diff Preview
+![Agent Inspector Drawer](docs/assets/03-agent-inspector.jpg)
+
+### 4. Modo `Open IDE` — Fork do Zed (Rust + GPUI) com `SWARM WORKTREES` & Diff Verificado
+![Open IDE Mode](docs/assets/04-open-ide-mode.jpg)
+
+---
+
+## Arquitetura & Diferenciais
+
+- **100% Rust + GPUI (Zero Electron):** Fork nativo do `zed-industries/zed` renderizado em GPU a 120fps.
+- **Protocolo Swarm Completo (`crates/swarm_engine`):**
+  - `Coordinator` (não escreve código — planeja, delega e julga) + `Workers` (`share`/`branch`) + `Helpers` + `Verifiers`.
+  - **Shared Message Board** em SQLite com `#seq` monotônico, `@mentions`, `#canais` e `swarm_wait` (zero polling, custo zero enquanto `waiting`).
+  - **Git Worktrees Automáticos:** isolamento real de arquivos entre workers paralelos com `Merge to Main` guiado.
+- **Governança & Observabilidade:**
+  - **`@narrator`** (Overview executivo ao vivo) e **`@monitor`** (Stall Watchdog em Tokio).
+  - **FinOps + Auto-Fallback:** custo por nó em tempo real, teto de sessão e troca automática de modelo em HTTP 429 (`Claude → Gemini → Ollama`) sem perder o contexto.
+  - **Time-Travel / Replay:** linha do tempo sobre os `#seq` para rebobinar e inspecionar a evolução do enxame.
+- **Extensibilidade & UX:**
+  - **MCP Nativo com Permissão por Nó** (`fs`, `git`, `postgres`, `playwright` configuráveis por agente).
+  - **Swarm Blueprints:** organogramas prontos em 1 clique (*Feature Squad*, *Bug Hunter*, *Security Audit*).
+  - **Voice-to-Coordinator:** captura de áudio nativa em Rust (`cpal` + `whisper-rs` / API).
+
+---
+
+## Roadmap
+
+- [ ] **Fase 1:** Motor Swarm 100% Rust (`crates/swarm_engine` — SQLite Board, `swarm_wait`, Git Worktrees, Multi-LLM BYOK, FinOps/Auto-Fallback, `@narrator`, `@monitor`, Blueprints, Replay) + suite `cargo test`.
+- [ ] **Fase 2:** Fork do Zed no Windows + cliente MCP nativo por nó (`mcp.rs`) + Voice-to-Coordinator (`voice.rs`).
+- [ ] **Fase 3:** Shell Agent-First & Organograma Interativo em GPUI (`crates/swarm_ui` — 120fps, Message Board, Inspector, Time-Travel).
+- [ ] **Fase 4:** Toggle instantâneo `Open IDE` ↔ `Swarm View`, seção `SWARM WORKTREES` e Diff nativo com `Merge to Main`.
+
+Veja a especificação completa em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
