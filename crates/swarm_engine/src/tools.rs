@@ -532,14 +532,19 @@ impl SwarmToolDispatcher {
             }
             "read_board" => {
                 let since = args.get("since").and_then(Value::as_u64).unwrap_or(0);
-                let channel = args.get("channel").and_then(Value::as_str).map(String::from);
+                let is_global_viewer = matches!(
+                    agent.kind,
+                    AgentKind::Coordinator | AgentKind::Narrator | AgentKind::Monitor
+                );
+                let channel = args
+                    .get("channel")
+                    .and_then(Value::as_str)
+                    .map(String::from)
+                    .or_else(|| if is_global_viewer { Some("*".into()) } else { None });
                 let msgs = orchestrator.board().read_board(&BoardFilter {
                     since,
                     channel,
-                    subscribed_channels: if matches!(
-                        agent.kind,
-                        AgentKind::Coordinator | AgentKind::Narrator | AgentKind::Monitor
-                    ) {
+                    subscribed_channels: if is_global_viewer {
                         vec![]
                     } else {
                         agent.channels.clone()
