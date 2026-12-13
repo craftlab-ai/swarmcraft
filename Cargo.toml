@@ -4,6 +4,7 @@ members = [
     "crates/swarm_engine",
     "crates/swarm_ui",
     "crates/swarm_zed_bridge",
+    "crates/swarm_app",
 ]
 
 [workspace.package]

@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SwarmCraft IDE — Agent-First Organogram</title>
+<style>
+  :root {
+    --bg: #0A0A0C;
+    --surface: #111216;
+    --surface-2: #171920;
+    --border: #232631;
+    --border-hi: #343A4B;
+    --text: #ECEEF4;
+    --muted: #8B92A5;
+    --blue: #3B82F6;
+    --cyan: #06B6D4;
+    --green: #10B981;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --purple: #A855F7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; overflow: hidden; }
+  code, pre, .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; }
+
+  /* Layout */
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* TitleBar */
+  .titlebar {
+    height: 46px; background: #0D0E12; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 12px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13px; }
+  .brand-logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
+  }
+  .swarm-title { color: var(--muted); font-weight: 500; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-center { display: flex; align-items: center; gap: 8px; }
+  .tb-right { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  }
+  .pill.clickable { cursor: pointer; }
+  .pill.clickable:hover { border-color: var(--border-hi); background: #1E212B; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.amber { background: var(--amber); }
+  .dot.blue { background: var(--blue); }
+  .dot.red { background: var(--red); }
+
+  .btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #202430; border-color: var(--border-hi); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: #2563EB; }
+  .btn.success { background: #059669; border-color: #059669; color: #fff; }
+  .btn.success:hover { background: #047857; }
+  .btn.danger { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.4); color: #FCA5A5; }
+  .btn.danger:hover { background: rgba(239,68,68,.24); }
+  .btn.sm { padding: 4px 9px; font-size: 11px; }
+
+  /* Hero View */
+  .hero {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px; position: relative;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .hero-logo {
+    width: 48px; height: 48px; border-radius: 14px; margin-bottom: 18px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff;
+    box-shadow: 0 0 40px rgba(59,130,246,.35);
+  }
+  .hero h1 { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 8px; }
+  .hero-sub { color: var(--muted); font-size: 13px; margin-bottom: 26px; }
+  .blueprints { display: grid; grid-template-columns: repeat(3, minmax(210px, 260px)); gap: 12px; margin-bottom: 24px; }
+  .bp-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    cursor: pointer; transition: border-color .15s, transform .15s, background .15s; text-align: left;
+  }
+  .bp-card:hover { border-color: var(--blue); background: #141722; transform: translateY(-2px); }
+  .bp-card.selected { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+  .bp-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
+  .bp-desc { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+  .bp-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 10px; padding: 2px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+
+  .prompt-box {
+    width: min(760px, 95%); background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 16px; padding: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+  .prompt-box textarea {
+    width: 100%; background: transparent; border: none; color: var(--text); font-size: 14px;
+    resize: none; outline: none; min-height: 54px; font-family: inherit;
+  }
+  .prompt-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+  .prompt-controls { display: flex; align-items: center; gap: 8px; }
+  select, input[type="text"], input[type="password"], input[type="number"] {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 5px 8px; font-size: 12px; outline: none;
+  }
+  select:focus, input:focus { border-color: var(--blue); }
+
+  /* Command Center */
+  .command-center { flex: 1; display: flex; min-height: 0; }
+  .canvas-col { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .canvas-toolbar {
+    position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+  }
+  .canvas-toolbar > div { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+  .canvas-wrap {
+    flex: 1; position: relative; overflow: hidden; cursor: grab;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .canvas-wrap:active { cursor: grabbing; }
+  #org-svg { width: 100%; height: 100%; display: block; }
+
+  @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+  .edge-mention { stroke-dasharray: 7 7; animation: dashFlow 0.9s linear infinite; }
+
+  /* Replay Bar */
+  .replay-bar {
+    height: 44px; background: #0E1015; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 12px; flex-shrink: 0;
+  }
+  .replay-bar input[type="range"] { flex: 1; accent-color: var(--cyan); }
+
+  /* Prompt Footer in Command Center */
+  .cc-prompt {
+    background: #0D0E12; border-top: 1px solid var(--border); padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .cc-prompt input { flex: 1; padding: 8px 12px; border-radius: 9px; font-size: 13px; }
+
+  /* Right Panel */
+  .right-panel {
+    width: 380px; background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0; min-height: 0;
+  }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab {
+    flex: 1; padding: 10px; font-size: 12px; font-weight: 500; color: var(--muted);
+    background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); background: rgba(59,130,246,.06); }
+  .tab-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .msg-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px;
+    font-size: 12px; line-height: 1.45;
+  }
+  .msg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 11px; color: var(--muted); }
+  .msg-author { color: var(--text); font-weight: 600; }
+  .mention { color: var(--cyan); font-weight: 600; }
+  .done-badge { background: rgba(16,185,129,.18); color: #34D399; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+
+  /* Inspector */
+  .insp-section { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .insp-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .mcp-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mcp-pill {
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .mcp-pill.on { border-color: var(--cyan); background: rgba(6,182,212,.14); color: #67E8F9; }
+
+  /* Open IDE Mode */
+  .ide-layout { flex: 1; display: flex; min-height: 0; }
+  .ide-sidebar {
+    width: 290px; background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 8px;
+  }
+  .ide-section-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .wt-item {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .wt-item:hover, .wt-item.active { border-color: var(--blue); }
+  .wt-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
+  .wt-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .ide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+  .diff-banner {
+    background: #121826; border-bottom: 1px solid #24324D; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .diff-code {
+    flex: 1; overflow: auto; padding: 14px 18px; font-size: 12px; line-height: 1.55; white-space: pre;
+  }
+  .diff-add { color: #34D399; background: rgba(16,185,129,.1); display: block; }
+  .diff-del { color: #F87171; background: rgba(239,68,68,.1); display: block; }
+  .diff-hunk { color: #60A5FA; display: block; font-weight: 600; margin-top: 6px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.68); display: none; place-items: center; z-index: 100;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    width: min(460px, 92vw); background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .field label { color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TitleBar -->
+  <div class="titlebar">
+    <div class="brand">
+      <div class="brand-logo">S</div>
+      <span>SwarmCraft</span>
+      <span class="swarm-title" id="tb-title">Untitled Swarm</span>
+    </div>
+    <div class="tb-center">
+      <span class="pill" id="tb-counts"><span class="dot green"></span> 0 working · 1 waiting</span>
+      <span class="pill mono" id="tb-finops">$0.00 / $2.00</span>
+      <span class="pill clickable" id="tb-byok" onclick="openByokModal()">🔑 Local Demo</span>
+    </div>
+    <div class="tb-right">
+      <button class="btn primary" id="tb-toggle" onclick="toggleIdeMode()">Open IDE</button>
+    </div>
+  </div>
+
+  <!-- Dynamic Root -->
+  <div id="view-root" style="flex:1; display:flex; min-height:0;"></div>
+</div>
+
+<!-- BYOK Settings Modal -->
+<div class="modal-backdrop" id="byok-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:14px;">Multi-LLM BYOK Settings</strong>
+      <button class="btn sm" onclick="closeByokModal()">✕</button>
+    </div>
+    <div style="font-size:12px; color:var(--muted);">
+      Keys are kept in-memory for this local session. Leave empty to use built-in Local Demo mode.
+    </div>
+    <div class="field"><label>Gemini API Key</label><input type="password" id="k-gemini" placeholder="AIza..." /></div>
+    <div class="field"><label>Anthropic API Key (Claude)</label><input type="password" id="k-anthropic" placeholder="sk-ant-..." /></div>
+    <div class="field"><label>OpenAI API Key</label><input type="password" id="k-openai" placeholder="sk-..." /></div>
+    <div class="field"><label>Ollama Host URL</label><input type="text" id="k-ollama" placeholder="http://localhost:11434" /></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <button class="btn" onclick="closeByokModal()">Cancel</button>
+      <button class="btn primary" onclick="saveByok()">Save Keys</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div class="modal-backdrop" id="add-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:14px;">Add Agent to Organogram</strong>
+      <button class="btn sm" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="field"><label>Agent Name (lowercase)</label><input type="text" id="a-name" placeholder="e.g. parser-helper" /></div>
+    <div class="field">
+      <label>Role</label>
+      <select id="a-kind">
+        <option value="worker">Worker</option>
+        <option value="verifier">Verifier</option>
+        <option value="helper">Helper</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Workspace Isolation</label>
+      <select id="a-ws">
+        <option value="share">share (Isolated Git Worktree)</option>
+        <option value="inherit">inherit (Read-only / Verifier)</option>
+      </select>
+    </div>
+    <div class="field"><label>Channel (optional)</label><input type="text" id="a-ch" placeholder="e.g. backend" /></div>
+    <div class="field"><label>Brief</label><input type="text" id="a-brief" placeholder="Own src/lexer.rs and report [done] to @verifier" /></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn" onclick="closeAddModal()">Cancel</button>
+      <button class="btn primary" onclick="submitAddAgent()">Spawn Agent</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let STATE = null;
+let selectedBlueprint = 'feature_squad';
+let rightTab = 'board';
+let pan = { x: 40, y: 40, zoom: 1.0 };
+let dragging = false, dragStart = { x: 0, y: 0 };
+const ALL_MCPS = ['fs', 'git', 'postgres', 'playwright', 'github'];
+const ALL_MODELS = ['gemini-2.5-pro', 'gemini-2.5-flash', 'claude-sonnet-4', 'gpt-4o', 'ollama/qwen2.5-coder'];
+
+async function api(path, body) {
+  const opts = body !== undefined
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Request failed'); return null; }
+  STATE = data;
+  render();
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function formatMsgText(t) {
+  let s = esc(t);
+  s = s.replace(/\[done\]/g, '<span class="done-badge">[done]</span>');
+  s = s.replace(/(@#?[a-zA-Z0-9_-]+)/g, '<span class="mention">$1</span>');
+  return s;
+}
+
+function colorRgba(c) {
+  if (!c) return '#3B82F6';
+  const r = Math.round((c.r ?? 0.2) * 255);
+  const g = Math.round((c.g ?? 0.5) * 255);
+  const b = Math.round((c.b ?? 0.9) * 255);
+  const a = c.a ?? 1;
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function renderTitleBar() {
+  const tb = STATE.title_bar;
+  document.getElementById('tb-title').textContent = tb.swarm_title;
+  document.getElementById('tb-counts').innerHTML =
+    `<span class="dot ${tb.working_count > 0 ? 'green' : 'amber'}"></span> ${tb.working_count} working · ${tb.waiting_count} waiting`;
+  const cap = tb.budget_cap_usd != null ? ` / $${tb.budget_cap_usd.toFixed(2)}` : '';
+  document.getElementById('tb-finops').textContent = `$${tb.spent_usd.toFixed(3)}${cap}`;
+  const byok = document.getElementById('tb-byok');
+  byok.textContent = STATE.byok_status.mode === 'BYOK Live' ? '🔑 BYOK Live' : '🔑 Local Demo';
+  const toggleBtn = document.getElementById('tb-toggle');
+  toggleBtn.textContent = tb.toggle_button_label || (STATE.mode === 'Ide' ? '← Swarm View' : 'Open IDE');
+}
+
+function render() {
+  if (!STATE) return;
+  renderTitleBar();
+  const root = document.getElementById('view-root');
+  if (STATE.mode === 'Ide') {
+    root.innerHTML = renderIdeMode();
+    return;
+  }
+  if (STATE.agent_view === 'Hero') {
+    root.innerHTML = renderHero();
+    return;
+  }
+  root.innerHTML = renderCommandCenter();
+  bindCanvasEvents();
+}
+
+function renderHero() {
+  const bps = STATE.hero.available_blueprints || [];
+  const cards = bps.map(bp => `
+    <div class="bp-card ${selectedBlueprint === bp.id ? 'selected' : ''}" onclick="selectBlueprint('${esc(bp.id)}')">
+      <div class="bp-title"><span>${esc(bp.name)}</span><span class="tag">${bp.agents.length} agents</span></div>
+      <div class="bp-desc">${esc(bp.description)}</div>
+      <div class="bp-tags">${bp.channels.map(c => `<span class="tag">#${esc(c.name)}</span>`).join('')}</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="hero">
+      <div class="hero-logo">S</div>
+      <h1>${esc(STATE.hero.greeting)}</h1>
+      <div class="hero-sub">100% Rust Swarm Engine · Isolated Git Worktrees · Workspace: <span class="mono">${esc(STATE.repo_path)}</span></div>
+      <div class="blueprints">${cards}</div>
+      <div class="prompt-box">
+        <textarea id="hero-goal" placeholder="Describe what your agent swarm should build, fix, or audit... (or click Launch for an instant Blueprint run)"></textarea>
+        <div class="prompt-footer">
+          <div class="prompt-controls">
+            <select id="hero-model">
+              ${ALL_MODELS.map(m => `<option value="${m}" ${m === STATE.hero.selected_model ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+            <input type="number" id="hero-budget" step="0.5" min="0.5" value="${STATE.hero.budget_cap_usd ?? 2.0}" style="width:76px;" title="FinOps Budget Cap (USD)" />
+            <button class="btn sm" onclick="startVoice('hero-goal')" title="Voice-to-Coordinator">🎙️ Voice</button>
+          </div>
+          <button class="btn primary" onclick="launchSwarm()">🚀 Launch Swarm</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderOrganogramSvg() {
+  const scene = STATE.scene;
+  if (!scene) return '';
+  const boxes = (scene.channel_boxes || []).map(b => `
+    <g>
+      <rect x="${b.bounds.x}" y="${b.bounds.y}" width="${b.bounds.width}" height="${b.bounds.height}"
+            rx="14" fill="rgba(59,130,246,0.05)" stroke="rgba(59,130,246,0.30)" stroke-dasharray="6 5" stroke-width="1.4" />
+      <text x="${b.bounds.x + 14}" y="${b.bounds.y + 22}" fill="#60A5FA" font-size="12" font-weight="700" font-family="monospace">#${esc(b.channel)}</text>
+    </g>
+  `).join('');
+
+  const edges = (scene.edges || []).map(e => {
+    const isMention = e.kind === 'mention' || e.kind === 'Mention';
+    const d = `M ${e.p0.x} ${e.p0.y} C ${e.p1.x} ${e.p1.y}, ${e.p2.x} ${e.p2.y}, ${e.p3.x} ${e.p3.y}`;
+    const mx = (e.p0.x + e.p3.x) / 2;
+    const my = (e.p0.y + e.p3.y) / 2 - 8;
+    const label = e.label ? `
+      <rect x="${mx - 68}" y="${my - 11}" width="136" height="20" rx="10" fill="#0B1622" stroke="#06B6D4" stroke-width="1" />
+      <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#67E8F9" font-size="10" font-family="monospace">${esc(e.label.slice(0, 24))}</text>
+    ` : '';
+    return `
+      <path d="${d}" fill="none" stroke="${isMention ? '#06B6D4' : '#334155'}"
+            stroke-width="${isMention ? 2.2 : 1.6}" class="${isMention ? 'edge-mention' : ''}" />
+      ${label}
+    `;
+  }).join('');
+
+  const cards = (scene.cards || []).map(c => {
+    const r = c.bounds;
+    const stroke = c.selected ? '#3B82F6' : '#262B38';
+    const sw = c.selected ? 2.4 : 1.2;
+    const statusCol = colorRgba(c.status_color);
+    const accentCol = colorRgba(c.accent_color);
+    const mcps = (c.allowed_mcps || []).slice(0, 3).map((m, idx) =>
+      `<g transform="translate(${r.x + 12 + idx * 54}, ${r.y + r.height - 24})">
+         <rect width="48" height="16" rx="4" fill="#171C28" stroke="#2D364A" />
+         <text x="24" y="11" text-anchor="middle" fill="#94A3B8" font-size="9" font-family="monospace">${esc(m.slice(0,6))}</text>
+       </g>`
+    ).join('');
+    return `
+      <g style="cursor:pointer;" onclick="selectAgent('${esc(c.name)}')">
+        <rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" rx="12"
+              fill="#12141B" stroke="${stroke}" stroke-width="${sw}" />
+        <rect x="${r.x}" y="${r.y}" width="4" height="${r.height}" rx="2" fill="${accentCol}" />
+        <circle cx="${r.x + r.width - 16}" cy="${r.y + 18}" r="5" fill="${statusCol}" />
+        <text x="${r.x + 14}" y="${r.y + 22}" fill="#F1F5F9" font-size="13" font-weight="700">@${esc(c.name)}</text>
+        <text x="${r.x + 14}" y="${r.y + 39}" fill="#94A3B8" font-size="10" font-family="monospace">${esc(c.kind)} · ${esc(c.model)}</text>
+        <text x="${r.x + 14}" y="${r.y + 56}" fill="#67E8F9" font-size="10" font-family="monospace">${esc(c.finops_label)}</text>
+        ${c.worktree_pill ? `<text x="${r.x + 14}" y="${r.y + 72}" fill="#A78BFA" font-size="10" font-family="monospace">${esc(c.worktree_pill.slice(0, 30))}</text>` : ''}
+        <text x="${r.x + 14}" y="${r.y + 88}" fill="#64748B" font-size="10">${esc(c.activity_line.slice(0, 32))}</text>
+        ${mcps}
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <svg id="org-svg">
+      <g id="org-world" transform="translate(${pan.x}, ${pan.y}) scale(${pan.zoom})">
+        ${boxes}
+        ${edges}
+        ${cards}
+      </g>
+    </svg>
+  `;
+}
+
+function renderRightPanel() {
+  if (rightTab === 'inspector') {
+    const insp = STATE.inspector;
+    if (!insp || !insp.agent) {
+      return `<div style="color:var(--muted); font-size:12px; padding:12px;">Click any agent node in the Organogram to inspect FinOps, MCP permissions, model hot-swap, and worktree diffs.</div>`;
+    }
+    const ag = insp.agent;
+    const mcpPills = ALL_MCPS.map(m => {
+      const on = (ag.allowed_mcps || []).includes(m);
+      return `<span class="mcp-pill ${on ? 'on' : ''}" onclick="toggleMcp('${esc(ag.name)}','${m}')">${on ? '✓ ' : '+ '}${m}</span>`;
+    }).join('');
+
+    return `
+      <div class="insp-section">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:14px;">@${esc(ag.name)}</strong>
+          <span class="tag">${esc(ag.kind)} · ${esc(ag.state)}</span>
+        </div>
+        <div class="mono" style="font-size:11px; color:var(--cyan); margin-top:6px;">
+          $${(ag.cost_usd || 0).toFixed(4)} · ${(ag.input_tokens || 0) + (ag.output_tokens || 0)} tok
+        </div>
+        ${ag.branch_name ? `<div class="mono" style="font-size:11px; color:#A78BFA; margin-top:4px;">worktree: ${esc(ag.branch_name)}</div>` : ''}
+      </div>
+
+      <div class="insp-section">
+        <div class="insp-label">Model Hot-Swap (Preserves History)</div>
+        <div style="display:flex; gap:6px;">
+          <select id="insp-model" style="flex:1;">
+            ${ALL_MODELS.map(m => `<option value="${m}" ${m === ag.model ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
+          <button class="btn sm primary" onclick="switchModel('${esc(ag.name)}')">Switch</button>
+        </div>
+      </div>
+
+      <div class="insp-section">
+        <div class="insp-label">MCP Permissions (Scoped to Node)</div>
+        <div class="mcp-grid">${mcpPills}</div>
+      </div>
+
+      <div class="insp-section" style="display:flex; flex-direction:column; gap:6px;">
+        <div class="insp-label">Actions</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn sm primary" onclick="openAgentDiff('${esc(ag.name)}')">Open Diff in IDE</button>
+          <button class="btn sm" onclick="openAgentTerminal('${esc(ag.name)}')">Terminal</button>
+          ${ag.name !== 'coordinator' ? `<button class="btn sm danger" onclick="killAgent('${esc(ag.name)}')">Kill Node</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  if (rightTab === 'overview') {
+    const ov = STATE.board.overview;
+    if (!ov) return `<div style="color:var(--muted); font-size:12px;">@narrator overview initializing...</div>`;
+    return `
+      <div class="insp-section">
+        <div class="insp-label">@narrator Executive Overview</div>
+        <div style="font-size:13px; font-weight:600; margin-bottom:6px;">${esc(ov.goal || STATE.title_bar.swarm_title)}</div>
+        <div style="font-size:12px; color:var(--muted);">Progress: ${Math.round(ov.progress_pct || 0)}% · ${ov.completed_tasks}/${ov.total_tasks} tasks done</div>
+      </div>
+      <div class="insp-section">
+        <div class="insp-label">Recent Highlights</div>
+        ${(ov.highlights || []).map(h => `<div style="font-size:12px; margin-bottom:5px;">• ${esc(h)}</div>`).join('') || '<div style="font-size:12px; color:var(--muted);">No highlights yet. Click Step Swarm to advance.</div>'}
+      </div>
+    `;
+  }
+
+  // Message Board
+  const msgs = (STATE.board.messages || []).slice().reverse();
+  return msgs.map(m => `
+    <div class="msg-card">
+      <div class="msg-head">
+        <span><span class="mono">#${m.seq}</span> · <span class="msg-author">@${esc(m.author)}</span></span>
+        <span class="tag">#${esc(m.channel)}</span>
+      </div>
+      <div>${formatMsgText(m.text)}</div>
+    </div>
+  `).join('') || `<div style="color:var(--muted); font-size:12px;">Board is empty.</div>`;
+}
+
+function renderCommandCenter() {
+  const sc = STATE.scrubber;
+  const maxSeq = Math.max(1, sc.max_seq || 1);
+  const curSeq = sc.mode === 'Live' ? maxSeq : (sc.mode?.Replay?.seq ?? maxSeq);
+  const isLive = sc.mode === 'Live';
+
+  return `
+    <div class="command-center">
+      <div class="canvas-col">
+        <div class="canvas-toolbar">
+          <div>
+            <button class="btn primary sm" onclick="stepDemo()">▶ Step Swarm</button>
+            <button class="btn sm" onclick="openAddModal()">+ Add Agent</button>
+            <button class="btn sm" onclick="resetSwarm()">↺ Hero</button>
+          </div>
+          <div>
+            <button class="btn sm" onclick="zoomBy(0.15)">＋</button>
+            <button class="btn sm" onclick="zoomBy(-0.15)">－</button>
+            <button class="btn sm" onclick="resetCamera()">100%</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          ${renderOrganogramSvg()}
+        </div>
+        <div class="replay-bar">
+          <span class="mono" style="color:var(--muted);">Time-Travel</span>
+          <span class="mono">#1</span>
+          <input type="range" min="1" max="${maxSeq}" value="${curSeq}" oninput="scrubReplay(Number(this.value))" />
+          <span class="mono">#${curSeq}/${maxSeq}</span>
+          <button class="btn sm ${isLive ? 'success' : ''}" onclick="scrubReplay(null)">${isLive ? '● LIVE' : 'Return Live'}</button>
+        </div>
+        <div class="cc-prompt">
+          <button class="btn sm" onclick="startVoice('cc-input')" title="Voice-to-Coordinator">🎙️</button>
+          <input type="text" id="cc-input" placeholder="Message @coordinator or @agent (e.g. @backend-dev add unit tests)..." onkeydown="if(event.key==='Enter')sendPrompt()" />
+          <button class="btn primary sm" onclick="sendPrompt()">Send</button>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="tabs">
+          <button class="tab ${rightTab==='board'?'active':''}" onclick="setRightTab('board')">Board (${(STATE.board.messages||[]).length})</button>
+          <button class="tab ${rightTab==='overview'?'active':''}" onclick="setRightTab('overview')">Overview</button>
+          <button class="tab ${rightTab==='inspector'?'active':''}" onclick="setRightTab('inspector')">Inspector</button>
+        </div>
+        <div class="tab-body">${renderRightPanel()}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderIdeMode() {
+  const wts = STATE.worktrees_panel.entries || [];
+  const banner = STATE.worktrees_panel.active_banner;
+  const listHtml = wts.map(w => `
+    <div class="wt-item ${banner && banner.agent_name === w.agent_name ? 'active' : ''}" onclick="openAgentDiff('${esc(w.agent_name)}')">
+      <div class="wt-row">
+        <span>@${esc(w.agent_name)}</span>
+        <span class="mono" style="font-size:11px; color:var(--green);">+${w.diff?.insertions ?? 0} <span style="color:var(--red);">-${w.diff?.deletions ?? 0}</span></span>
+      </div>
+      <div class="wt-meta mono">${esc(w.branch_name)}</div>
+      <div class="wt-meta">${w.verified_by ? `✓ Verified by @${esc(w.verified_by)}` : 'Pending verification'} · ${w.diff?.files_changed ?? 0} file(s)</div>
+    </div>
+  `).join('') || `<div style="color:var(--muted); font-size:12px;">No isolated Git Worktrees yet. Launch a Blueprint and click ▶ Step Swarm.</div>`;
+
+  const bannerHtml = banner ? `
+    <div class="diff-banner">
+      <div>
+        <strong style="font-size:13px;">Worktree: @${esc(banner.agent_name)}</strong>
+        <span class="mono" style="font-size:11px; color:var(--muted); margin-left:8px;">${esc(banner.branch_name)} (${esc(banner.diff_badge)})</span>
+        ${banner.verified_by ? `<span class="done-badge" style="margin-left:8px;">Verified by @${esc(banner.verified_by)}</span>` : ''}
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn sm" onclick="requestFix('${esc(banner.agent_name)}')">Request Fix</button>
+        <button class="btn sm success" onclick="mergeWorktree('${esc(banner.agent_name)}')">Merge to Main</button>
+      </div>
+    </div>
+  ` : `<div class="diff-banner"><span style="color:var(--muted); font-size:12px;">Select a Swarm Worktree on the left to inspect its diff and merge to main.</span></div>`;
+
+  const rawDiff = STATE.diff_preview || 'No diff changes yet for this worktree.\nTip: Return to Swarm View and click "▶ Step Swarm" to have workers write & commit real Rust code in isolated Git Worktrees.';
+  const diffLines = rawDiff.split('\n').map(line => {
+    if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${esc(line)}</span>`;
+    if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${esc(line)}</span>`;
+    if (line.startsWith('@@')) return `<span class="diff-hunk">${esc(line)}</span>`;
+    return `${esc(line)}\n`;
+  }).join('');
+
+  return `
+    <div class="ide-layout">
+      <div class="ide-sidebar">
+        <div class="ide-section-title">Swarm Worktrees (${wts.length})</div>
+        ${listHtml}
+        <div class="ide-section-title" style="margin-top:14px;">Open Tabs (${(STATE.open_editor_tabs||[]).length})</div>
+        ${(STATE.open_editor_tabs||[]).map(t => {
+          const shortName = t.split(/[\\/]/).slice(-2).join('/');
+          return `<div class="tag mono" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(t)}">${esc(shortName)}</div>`;
+        }).join('') || '<div style="font-size:11px;color:var(--muted);">None</div>'}
+      </div>
+      <div class="ide-main">
+        ${bannerHtml}
+        <div class="diff-code mono">${diffLines}</div>
+      </div>
+    </div>
+  `;
+}
+
+// Actions
+function selectBlueprint(id) { selectedBlueprint = id; render(); }
+function setRightTab(t) { rightTab = t; render(); }
+
+async function launchSwarm() {
+  const goal = document.getElementById('hero-goal')?.value || '';
+  const model = document.getElementById('hero-model')?.value || 'gemini-2.5-pro';
+  const budget = parseFloat(document.getElementById('hero-budget')?.value || '2.0');
+  await api('/api/launch', { blueprint_id: selectedBlueprint, goal, model, budget_cap_usd: isNaN(budget) ? null : budget });
+}
+
+async function sendPrompt() {
+  const inp = document.getElementById('cc-input');
+  if (!inp || !inp.value.trim()) return;
+  const text = inp.value.trim();
+  inp.value = '';
+  const match = text.match(/^@([a-zA-Z0-9_-]+)/);
+  await api('/api/prompt', { target: match ? match[1] : 'coordinator', text, channel: null });
+}
+
+async function selectAgent(name) {
+  rightTab = 'inspector';
+  await api('/api/agent/select', { name });
+}
+
+async function switchModel(name) {
+  const model = document.getElementById('insp-model')?.value;
+  if (!model) return;
+  await api('/api/agent/switch-model', { name, model, reason: 'Hot-swap via Inspector' });
+}
+
+async function toggleMcp(name, mcp) { await api('/api/agent/toggle-mcp', { name, mcp }); }
+async function killAgent(name) { if (confirm(`Kill @${name} permanently?`)) await api('/api/agent/kill', { name }); }
+async function scrubReplay(seq) { await api('/api/replay', { seq }); }
+async function stepDemo() { await api('/api/demo/step', {}); }
+async function resetSwarm() { await api('/api/reset', {}); }
+
+async function toggleIdeMode() { await api('/api/ide/action', 'ToggleWorkbenchMode'); }
+async function openAgentDiff(agent_name) { await api('/api/ide/action', { OpenAgentDiff: { agent_name } }); }
+async function openAgentTerminal(agent_name) { await api('/api/ide/action', { OpenAgentTerminal: { agent_name } }); }
+async function mergeWorktree(agent_name) { await api('/api/ide/action', { MergeAgentWorktree: { agent_name } }); }
+async function requestFix(agent_name) {
+  const feedback = prompt(`Fix feedback for @${agent_name}:`, 'Please add edge-case handling and re-run tests.');
+  if (feedback) await api('/api/ide/action', { RequestAgentFix: { agent_name, feedback } });
+}
+
+// Modals
+function openByokModal() { document.getElementById('byok-modal').classList.add('open'); }
+function closeByokModal() { document.getElementById('byok-modal').classList.remove('open'); }
+async function saveByok() {
+  await api('/api/settings/byok', {
+    gemini_api_key: document.getElementById('k-gemini').value || null,
+    anthropic_api_key: document.getElementById('k-anthropic').value || null,
+    openai_api_key: document.getElementById('k-openai').value || null,
+    ollama_url: document.getElementById('k-ollama').value || null,
+  });
+  closeByokModal();
+}
+
+function openAddModal() { document.getElementById('add-modal').classList.add('open'); }
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+async function submitAddAgent() {
+  const name = document.getElementById('a-name').value.trim();
+  const brief = document.getElementById('a-brief').value.trim();
+  if (!name || !brief) return alert('Name and brief are required.');
+  await api('/api/agent/add', {
+    name,
+    kind: document.getElementById('a-kind').value,
+    workspace: document.getElementById('a-ws').value,
+    channel: document.getElementById('a-ch').value.trim() || null,
+    parent: 'coordinator',
+    brief,
+  });
+  closeAddModal();
+}
+
+// Voice-to-Coordinator (Browser SpeechRecognition)
+function startVoice(inputId) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert('SpeechRecognition not supported in this browser.');
+  const rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.onresult = e => {
+    const el = document.getElementById(inputId);
+    if (el) el.value = (el.value ? el.value + ' ' : '') + e.results[0][0].transcript;
+  };
+  rec.start();
+}
+
+// Canvas Pan & Zoom
+function zoomBy(delta) { pan.zoom = Math.max(0.4, Math.min(2.0, pan.zoom + delta)); updateWorldTransform(); }
+function resetCamera() { pan = { x: 40, y: 40, zoom: 1.0 }; updateWorldTransform(); }
+function updateWorldTransform() {
+  const g = document.getElementById('org-world');
+  if (g) g.setAttribute('transform', `translate(${pan.x}, ${pan.y}) scale(${pan.zoom})`);
+}
+function bindCanvasEvents() {
+  const wrap = document.getElementById('canvas-wrap');
+  if (!wrap) return;
+  wrap.onmousedown = e => { if (e.target.closest('g[onclick]')) return; dragging = true; dragStart = { x: e.clientX - pan.x, y: e.clientY - pan.y }; };
+  window.onmousemove = e => { if (!dragging) return; pan.x = e.clientX - dragStart.x; pan.y = e.clientY - dragStart.y; updateWorldTransform(); };
+  window.onmouseup = () => { dragging = false; };
+  wrap.onwheel = e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 0.08 : -0.08); };
+}
+
+// Global shortcut: Ctrl+Shift+I toggles Open IDE <-> Swarm View
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+    e.preventDefault();
+    toggleIdeMode();
+  }
+});
+
+// Boot
+api('/api/state');
+</script>
+</body>
+</html>

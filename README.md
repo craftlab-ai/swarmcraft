@@ -4,6 +4,21 @@
 
 ---
 
+## Quick Start (Rodar Agora em 1 Comando)
+
+```powershell
+# Compila e inicia o executável standalone (abre http://127.0.0.1:7878)
+cargo run --bin swarmcraft
+
+# Ou apontando para um repositório Git específico:
+cargo run --bin swarmcraft -- --repo "C:\caminho\do\seu\repo" --port 7878
+```
+
+- **BYOK (Opcional):** defina `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` ou `OLLAMA_HOST` (ou configure direto pelo botão **🔑 Local Demo** na barra superior).
+- **Atalho global:** `Ctrl+Shift+I` alterna instantaneamente entre **Swarm View (Organograma)** e **`Open IDE` (Worktrees & Diff)**.
+
+---
+
 ## Demo Visual (Protótipo das Telas)
 
 ### 1. Hero Launch Screen — Blueprints em 1 Clique, Budget Cap & Voz
