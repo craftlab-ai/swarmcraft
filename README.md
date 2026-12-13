@@ -43,6 +43,6 @@
 - [x] **Fase 1:** Motor Swarm 100% Rust (`crates/swarm_engine` — SQLite Board, `swarm_wait`, Git Worktrees, Multi-LLM BYOK, FinOps/Auto-Fallback, `@narrator`, `@monitor`, Blueprints, Replay) + suite `cargo test`.
 - [x] **Fase 2:** Scoped Tools (`tools.rs`), cliente MCP nativo com permissão por nó (`mcp.rs`), Voice-to-Coordinator (`voice.rs`) + script de bootstrap do fork do Zed (`scripts/bootstrap-zed-fork.ps1`).
 - [x] **Fase 3:** Shell Agent-First & Organograma Interativo GPUI-ready (`crates/swarm_ui` — Layout Hierárquico, Curvas Bézier + `@mention` beams, Message Board, Agent Inspector Drawer, Hero com Blueprints e Time-Travel Replay).
-- [ ] **Fase 4:** Toggle instantâneo `Open IDE` ↔ `Swarm View`, seção `SWARM WORKTREES` e Diff nativo com `Merge to Main`.
+- [x] **Fase 4:** Integração profunda com o fork do Zed (`crates/swarm_zed_bridge` — Toggle `Open IDE` ↔ `← Swarm View`, seção `SWARM WORKTREES`, Diff Banner verificado com `Merge to Main` / `Request Fix`, script `scripts/apply-zed-integration.ps1` e validação E2E).
 
-Veja a especificação completa em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Veja a especificação completa em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) e o guia de integração do fork do Zed em [docs/ZED_FORK_INTEGRATION.md](docs/ZED_FORK_INTEGRATION.md).

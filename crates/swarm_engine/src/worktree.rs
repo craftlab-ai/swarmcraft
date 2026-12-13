@@ -106,9 +106,18 @@ impl WorktreeManager {
         }
     }
 
-    /// Computes live diff stats (`+insertions -deletions`, changed files) for an agent's workspace.
+    /// Computes live diff stats (`+insertions -deletions`, changed files) for an agent's workspace,
+    /// including both committed branch changes relative to root `HEAD` and uncommitted edits.
     pub async fn diff_summary(&self, handle: &WorktreeHandle) -> Result<DiffSummary> {
-        let out = run_git(&handle.path, &["diff", "--numstat", "HEAD"]).await?;
+        let base_ref = if handle.mode == WorkspaceMode::Inherit {
+            "HEAD".to_string()
+        } else {
+            run_git(&self.root_repo, &["rev-parse", "HEAD"])
+                .await
+                .map(|s| s.trim().to_string())
+                .unwrap_or_else(|_| "HEAD".to_string())
+        };
+        let out = run_git(&handle.path, &["diff", "--numstat", &base_ref]).await?;
         let mut summary = DiffSummary::default();
         for line in out.lines() {
             let parts: Vec<&str> = line.split('\t').collect();

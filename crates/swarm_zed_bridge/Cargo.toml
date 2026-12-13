@@ -1,0 +1,18 @@
+[package]
+name = "swarm_zed_bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Deep Zed Fork integration layer for SwarmCraft IDE (WorkbenchMode toggle, TitleBar pills, SWARM WORKTREES sidebar, verified Diff Banner & Merge to Main)"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+swarm_engine = { path = "../swarm_engine" }
+swarm_ui = { path = "../swarm_ui" }
+
+[dev-dependencies]
+tempfile = "3.14"
+tokio = { version = "1.42", features = ["full"] }

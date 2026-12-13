@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/swarm_engine",
     "crates/swarm_ui",
+    "crates/swarm_zed_bridge",
 ]
 
 [workspace.package]
