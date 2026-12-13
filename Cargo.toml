@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/swarm_engine",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/craftlab-ai/swarmcraft"
+authors = ["Marlon Ferreira <marlon@craftlab.ai>"]
